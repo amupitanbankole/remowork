@@ -1,5 +1,12 @@
--- Run this once against an existing Phase 1 database.
+-- Run this once against an existing database created from the earlier schema.
+-- Do not run this file after importing the current database/schema.sql.
 USE remote_jobs_platform;
+
+-- Temporarily retain the legacy role so existing records can be converted safely.
+ALTER TABLE users
+  MODIFY role ENUM('job_seeker','employee','employer','admin') NOT NULL DEFAULT 'employee';
+
+UPDATE users SET role='employee' WHERE role='job_seeker';
 
 ALTER TABLE users
   MODIFY role ENUM('employee','employer','admin') NOT NULL DEFAULT 'employee';
