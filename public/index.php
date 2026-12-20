@@ -1,9 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../config/database.php';
-
-session_start();
+require_once __DIR__ . '/../config/bootstrap.php';
 
 $appName = getenv('APP_NAME') ?: 'RemoWork';
 $appEnv = getenv('APP_ENV') ?: 'local';
@@ -55,8 +53,13 @@ $categories = [
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
                 <li class="nav-item"><a class="nav-link" href="#categories">Browse categories</a></li>
                 <li class="nav-item"><a class="nav-link" href="#how-it-works">How it works</a></li>
-                <li class="nav-item"><a class="btn btn-outline-primary" href="login.php">Log in</a></li>
-                <li class="nav-item"><a class="btn btn-primary" href="register.php">Create account</a></li>
+                <?php if ($user = current_user()): ?>
+                    <li class="nav-item"><a class="btn btn-outline-primary" href="<?= htmlspecialchars(app_url(dashboard_path($user['role'])), ENT_QUOTES, 'UTF-8') ?>">My dashboard</a></li>
+                    <li class="nav-item"><form method="post" action="<?= htmlspecialchars(app_url('logout.php'), ENT_QUOTES, 'UTF-8') ?>"><?= csrf_field() ?><button class="btn btn-primary" type="submit">Log out</button></form></li>
+                <?php else: ?>
+                    <li class="nav-item"><a class="btn btn-outline-primary" href="login.php">Log in</a></li>
+                    <li class="nav-item"><a class="btn btn-primary" href="register.php">Create account</a></li>
+                <?php endif; ?>
             </ul>
         </div>
     </div>
