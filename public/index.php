@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../config/database.php';
+
 session_start();
 
 $appName = getenv('APP_NAME') ?: 'RemoWork';
