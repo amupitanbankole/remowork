@@ -5,6 +5,9 @@ require_once __DIR__ . '/database.php';
 
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'Africa/Lagos');
 
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_set_cookie_params([
