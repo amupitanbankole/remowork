@@ -11,7 +11,7 @@ require_once __DIR__ . '/../config/database.php';
 function hidden_password_input(): string
 {
     if (PHP_OS_FAMILY === 'Windows') {
-        $command = 'powershell -NoProfile -Command "$s=Read-Host ''Administrator password'' -AsSecureString; $b=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try {[Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)} finally {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)}"';
+        $command = 'powershell -NoProfile -Command "$s=Read-Host -AsSecureString; $b=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try {[Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)} finally {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b)}"';
         $value = shell_exec($command);
         return trim((string)$value);
     }
