@@ -18,12 +18,17 @@ if (!$employerId) {
     $insertEmployer->execute([$user['id'], $profile['company_name'], $slug, $profile['website'], $profile['company_description'], 'NG', 'verified']);
     $employerId = (int)$pdo->lastInsertId();
 }
+$subscription = get_employer_subscription($pdo, (int)$employerId);
+$activeJobCount = count_employer_active_jobs($pdo, (int)$employerId);
+$jobLimit = $subscription['active_job_limit'];
+$canPostMore = $jobLimit === null || $activeJobCount < (int)$jobLimit;
 $categories = $pdo->query('SELECT id, name FROM categories WHERE is_active = 1 ORDER BY name')->fetchAll();
 $errors = [];
 $values = ['title'=>'','category_id'=>'','employment_type'=>'full_time','experience_level'=>'entry','remote_scope'=>'unknown','accepts_nigeria'=>'','salary_min'=>'','salary_max'=>'','salary_currency'=>'USD','salary_period'=>'year','description'=>''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     foreach ($values as $key => $default) $values[$key] = $key === 'accepts_nigeria' ? (isset($_POST[$key]) ? '1' : '') : trim((string)($_POST[$key] ?? $default));
+    if (!$canPostMore) $errors[] = 'You have reached the active job limit on your '.$subscription['plan_name'].' plan. Upgrade your plan to post another vacancy.';
     if (mb_strlen($values['title']) < 5 || mb_strlen($values['title']) > 220) $errors[] = 'Job title must be between 5 and 220 characters.';
     if (mb_strlen($values['description']) < 80) $errors[] = 'Please provide a detailed job description (at least 80 characters).';
     if (!in_array($values['employment_type'], ['full_time','part_time','contract','temporary','internship','freelance'], true)) $errors[] = 'Choose a valid employment type.';
@@ -48,7 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 page_header('Post a job');
 ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><h1 class="h2 fw-bold mb-1">Post a remote job</h1><p class="text-secondary mb-0">Candidates apply directly through RemoWork. Submitted vacancies are reviewed before publication.</p></div><a class="btn btn-outline-secondary" href="<?= e(app_url('employer/jobs.php')) ?>">My job listings</a></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><h1 class="h2 fw-bold mb-1">Post a remote job</h1><p class="text-secondary mb-0">Candidates apply directly through RemoWork. Submitted vacancies are reviewed before publication.</p><p class="small text-secondary mb-0">Plan: <strong><?= e($subscription['plan_name']) ?></strong> · Active slots: <?= (int)$activeJobCount ?> / <?= $jobLimit === null ? 'Unlimited' : (int)$jobLimit ?></p></div><a class="btn btn-outline-secondary" href="<?= e(app_url('employer/subscriptions.php')) ?>">Manage plan</a></div>
+<?php if(!$canPostMore): ?><div class="alert alert-warning">You have used all <?= (int)$jobLimit ?> active job slots on your current plan. <a href="<?= e(app_url('employer/subscriptions.php')) ?>">Upgrade your plan</a> to submit another vacancy.</div><?php endif; ?>
 <?php foreach($errors as $error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endforeach; ?>
 <div class="page-card p-4 p-lg-5"><form method="post"><?= csrf_field() ?>
 <div class="mb-3"><label class="form-label" for="title">Job title *</label><input class="form-control" id="title" name="title" maxlength="220" value="<?= e($values['title']) ?>" required></div>
@@ -64,5 +70,5 @@ page_header('Post a job');
 <div class="col-md-3"><label class="form-label" for="salary_period">Pay period</label><select class="form-select" id="salary_period" name="salary_period"><?php foreach(['hour'=>'Hourly','day'=>'Daily','week'=>'Weekly','month'=>'Monthly','year'=>'Yearly'] as $key=>$label): ?><option value="<?= e($key) ?>" <?= $values['salary_period']===$key?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></div></div>
 <div class="alert alert-info">Applications are submitted and managed inside RemoWork. Employers receive candidate profiles, CVs and cover letters in the employer dashboard.</div>
 <div class="mb-4"><label class="form-label" for="description">Job description and requirements *</label><textarea class="form-control" id="description" name="description" rows="10" required><?= e($values['description']) ?></textarea></div>
-<button class="btn btn-primary btn-lg" type="submit">Submit for review</button></form></div>
+<button class="btn btn-primary btn-lg" type="submit" <?= !$canPostMore?'disabled':'' ?>>Submit for review</button></form></div>
 <?php page_footer(); ?>
