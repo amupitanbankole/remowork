@@ -9,7 +9,7 @@ if (!$jobId) { set_flash('danger','Invalid vacancy.'); redirect('jobs.php'); }
 $stmt = $pdo->prepare("SELECT j.id,j.title,j.slug,e.name AS company_name,
  CASE WHEN j.remote_scope='worldwide' OR EXISTS(SELECT 1 FROM job_countries jc WHERE jc.job_id=j.id AND jc.country_code='NG' AND jc.eligibility_type='eligible') THEN 1 ELSE 0 END AS accepts_ng
  FROM jobs j INNER JOIN employers e ON e.id=j.employer_id
- WHERE j.id=? AND j.status='published' AND (j.expires_at IS NULL OR j.expires_at>=CURDATE()) LIMIT 1");
+ WHERE e.owner_user_id IS NOT NULL AND j.id=? AND j.status='published' AND (j.expires_at IS NULL OR j.expires_at>=CURDATE()) LIMIT 1");
 $stmt->execute([$jobId]); $job = $stmt->fetch();
 if (!$job || (int)$job['accepts_ng'] !== 1) { set_flash('warning','This vacancy is unavailable or Nigeria eligibility is not confirmed.'); redirect('jobs.php'); }
 $profileStmt = $pdo->prepare('SELECT cv_path FROM user_profiles WHERE user_id=?'); $profileStmt->execute([$user['id']]); $profile = $profileStmt->fetch() ?: [];
