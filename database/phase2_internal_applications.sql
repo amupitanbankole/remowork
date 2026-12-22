@@ -5,7 +5,12 @@ USE remote_jobs_platform;
 -- Saved vacancies are already stored in saved_jobs; they are not applications.
 DELETE FROM applications WHERE application_status = 'saved';
 
--- Preserve the closest equivalent status for existing external-handoff records.
+-- Temporarily allow both legacy and new values while converting existing records.
+ALTER TABLE applications
+  MODIFY application_status ENUM(
+    'applied','assessment','interview','offer','rejected','withdrawn','reviewing','offered'
+  ) NOT NULL DEFAULT 'applied';
+
 UPDATE applications SET application_status = 'reviewing' WHERE application_status = 'assessment';
 UPDATE applications SET application_status = 'offered' WHERE application_status = 'offer';
 
