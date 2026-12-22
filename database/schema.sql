@@ -88,7 +88,7 @@ CREATE TABLE jobs (
   salary_max DECIMAL(12,2) NULL,
   salary_currency CHAR(3) NULL,
   salary_period ENUM('hour','day','week','month','year') NULL,
-  application_url VARCHAR(1000) NOT NULL,
+  application_url VARCHAR(1000) NULL,
   source_job_url VARCHAR(1000) NULL,
   status ENUM('draft','pending','published','expired','rejected') NOT NULL DEFAULT 'pending',
   published_at DATETIME NULL,
@@ -132,14 +132,23 @@ CREATE TABLE applications (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id BIGINT UNSIGNED NOT NULL,
   job_id BIGINT UNSIGNED NOT NULL,
-  application_status ENUM('saved','applied','assessment','interview','offer','rejected','withdrawn') NOT NULL DEFAULT 'saved',
+  application_status ENUM('applied','reviewing','shortlisted','interview','offered','hired','rejected','withdrawn') NOT NULL DEFAULT 'applied',
   applied_at DATETIME NULL,
+  cover_letter TEXT NULL,
+  cv_path VARCHAR(500) NULL,
+  employer_notes TEXT NULL,
+  interview_at DATETIME NULL,
+  interview_location VARCHAR(255) NULL,
+  interview_message TEXT NULL,
+  reviewed_at DATETIME NULL,
   notes TEXT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_applications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT fk_applications_job FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE,
-  UNIQUE KEY uq_user_job_application (user_id,job_id)
+  UNIQUE KEY uq_user_job_application (user_id,job_id),
+  INDEX idx_applications_job_status (job_id,application_status,applied_at),
+  INDEX idx_applications_user_date (user_id,applied_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE job_status_history (
