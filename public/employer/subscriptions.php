@@ -52,9 +52,9 @@ page_header('Employer subscriptions');
  <?php if($current['ends_at']): ?><p class="small text-secondary mt-3 mb-0">Current plan expires: <?= e($current['ends_at']) ?></p><?php endif; ?>
 </div>
 <?php if($pending): ?><div class="alert alert-warning"><strong>Plan request pending:</strong> <?= e($pending['name']) ?> · ₦<?= number_format((float)$pending['price_ngn']) ?>/month. The plan becomes active only after administrator confirmation.</div><?php endif; ?>
-<?php if($current['plan_code']!=='free'): ?><div class="alert alert-info">Your paid plan is active. You can request another plan after this subscription is changed or expires.</div><?php endif; ?>
-<?php if(!$pending && $current['plan_code']==='free'): ?><h2 class="h4 fw-bold mb-3">Available plans</h2><div class="row g-3">
-<?php foreach($plans as $plan): if($plan['code']==='free') continue; ?>
+
+<?php if(!$pending): ?><h2 class="h4 fw-bold mb-3">Available plans</h2><div class="row g-3">
+<?php foreach($plans as $plan): if($plan['code']==='free' || $plan['code']===$current['plan_code']) continue; ?>
 <div class="col-md-4"><div class="page-card p-4 h-100 d-flex flex-column"><h3 class="h5 fw-bold"><?= e($plan['name']) ?></h3><div class="display-6 fw-bold mb-2">₦<?= number_format((float)$plan['price_ngn']) ?><span class="fs-6 fw-normal text-secondary"> / month</span></div><p class="text-secondary"><?= e($plan['description']??'') ?></p><div class="mb-4"><?= $plan['active_job_limit']===null?'Unlimited active jobs':(int)$plan['active_job_limit'].' active jobs' ?></div><form method="post" class="mt-auto"><?= csrf_field() ?><input type="hidden" name="plan_id" value="<?= (int)$plan['id'] ?>"><button class="btn btn-outline-primary w-100" type="submit">Request this plan</button></form></div></div>
 <?php endforeach; ?></div><p class="small text-secondary mt-3">Online payments are not enabled yet. Plan requests are recorded as pending and must be activated by an administrator after payment has been confirmed outside RemoWork.</p><?php endif; ?>
 <?php page_footer(); ?>
