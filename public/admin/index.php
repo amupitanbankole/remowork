@@ -7,16 +7,19 @@ $stats = [
  'users' => (int)$pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(),
  'employees' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='employee'")->fetchColumn(),
  'employers' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='employer'")->fetchColumn(),
- 'pending_employers' => (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='employer' AND status='pending'")->fetchColumn(),
+ 'pending_employers' => (int)$pdo->query("SELECT COUNT(*) FROM employer_profiles WHERE verification_status='pending'")->fetchColumn(),
  'jobs' => (int)$pdo->query('SELECT COUNT(*) FROM jobs')->fetchColumn(),
  'categories' => (int)$pdo->query('SELECT COUNT(*) FROM categories')->fetchColumn(),
 ];
 $recent = $pdo->query('SELECT id,full_name,email,role,status,created_at FROM users ORDER BY id DESC LIMIT 10')->fetchAll();
 page_header('Admin dashboard');
 ?>
-<div class="mb-4"><span class="badge text-bg-dark mb-2">Administrator</span><h1 class="h2 fw-bold mb-1">Platform overview</h1><p class="text-secondary mb-0">Manage RemoWork accounts and monitor platform activity.</p></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+ <div><span class="badge text-bg-dark mb-2">Administrator</span><h1 class="h2 fw-bold mb-1">Platform overview</h1><p class="text-secondary mb-0">Manage RemoWork accounts and monitor platform activity.</p></div>
+ <a class="btn btn-primary" href="<?= e(app_url('admin/employers.php')) ?>">Review employer applications</a>
+</div>
 <div class="row g-3 mb-4">
-<?php foreach ([['Total users',$stats['users']],['Employees',$stats['employees']],['Employers',$stats['employers']],['Pending employers',$stats['pending_employers']],['Jobs',$stats['jobs']],['Categories',$stats['categories']]] as [$label,$value]): ?>
+<?php foreach ([['Total users',$stats['users']],['Employees',$stats['employees']],['Employers',$stats['employers']],['Pending employer reviews',$stats['pending_employers']],['Jobs',$stats['jobs']],['Categories',$stats['categories']]] as [$label,$value]): ?>
 <div class="col-6 col-lg-4"><div class="page-card p-3 h-100"><div class="small text-secondary"><?= e($label) ?></div><div class="display-6 fw-bold"><?= number_format($value) ?></div></div></div>
 <?php endforeach; ?>
 </div>
