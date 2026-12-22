@@ -98,3 +98,14 @@ After pulling the notifications branch, run `database/phase2_notifications.sql` 
 Open `/notifications.php` while signed in to view alerts, mark one alert as read, or mark all alerts as read. The navigation bar displays the unread count. Notifications are stored per user and are not visible to other accounts.
 
 Email delivery is not activated in this commit; configure and verify an SMTP provider before enabling email alerts. In-app notifications continue to work independently of email delivery.
+
+## Phase 2 Module 7: employer subscriptions and monetisation
+
+- Employer plans: Free (1 active job), Starter (₦5,000/month; 5 active jobs), Business (₦15,000/month; 20 active jobs), Enterprise (₦35,000/month; unlimited active jobs).
+- Approved employers can review their current plan and request a paid plan at `/public/employer/subscriptions.php`.
+- Active job slots count draft, pending-review and published employer vacancies. Rejected and expired jobs do not use a slot.
+- The server checks the subscription allowance before accepting a job submission; disabling the form in the browser is not the only enforcement.
+- Administrators manage requests at `/public/admin/subscriptions.php`. A paid plan becomes active only after an administrator confirms payment outside RemoWork.
+- Paid subscriptions run for one month from activation. When a paid subscription expires or is cancelled, the employer receives the Free plan allowance automatically on the next subscription check.
+- Online payment collection and Paystack verification are not included yet. Do not treat a submitted plan request as a completed payment.
+- For an existing database, execute `database/phase2_employer_subscriptions.sql` once after the notifications migration. Fresh installations created from the current `database/schema.sql` already include the subscription tables and seeded plans.
