@@ -150,7 +150,8 @@ if ($selectedId) {
     $detailStmt = $pdo->prepare(
         "SELECT j.*, e.name AS company_name, e.website AS company_website,
                 u.full_name AS employer_contact, u.email AS employer_email,
-                c.name AS category_name
+                c.name AS category_name,
+                CASE WHEN j.remote_scope = 'worldwide' OR EXISTS (SELECT 1 FROM job_countries jc WHERE jc.job_id = j.id AND jc.country_code = 'NG' AND jc.eligibility_type = 'eligible') THEN 1 ELSE 0 END AS accepts_ng
          FROM jobs j
          INNER JOIN employers e ON e.id = j.employer_id
          LEFT JOIN users u ON u.id = e.owner_user_id
@@ -217,6 +218,7 @@ page_header('Job moderation');
         <div class="col-md-3"><strong>Employment:</strong> <?= e(str_replace('_', ' ', ucfirst($detail['employment_type']))) ?></div>
         <div class="col-md-3"><strong>Experience:</strong> <?= e(ucfirst($detail['experience_level'])) ?></div>
         <div class="col-md-3"><strong>Remote scope:</strong> <?= e(str_replace('_', ' ', ucfirst($detail['remote_scope']))) ?></div>
+        <div class="col-md-3"><strong>Nigeria eligibility:</strong> <?= (int)$detail['accepts_ng'] === 1 ? 'Confirmed by employer' : 'Not confirmed' ?></div>
         <div class="col-md-3"><strong>Category:</strong> <?= e($detail['category_name'] ?? 'Uncategorised') ?></div>
         <div class="col-md-6"><strong>Employer contact:</strong> <?= e($detail['employer_contact'] ?? 'Not available') ?> · <?= e($detail['employer_email'] ?? '') ?></div>
         <div class="col-md-6"><strong>Application link:</strong> <a href="<?= e($detail['application_url']) ?>" target="_blank" rel="noopener noreferrer">Open application page</a></div>
