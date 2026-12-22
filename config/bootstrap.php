@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/notifications.php';
 
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'Africa/Lagos');
 
@@ -117,6 +118,7 @@ function page_header(string $title): void
     $user = current_user();
     $flash = get_flash();
     $appName = getenv('APP_NAME') ?: 'RemoWork';
+    $unreadNotifications = $user ? unread_notification_count(db(), (int) $user['id']) : 0;
     ?>
     <!doctype html>
     <html lang="en">
@@ -141,6 +143,7 @@ function page_header(string $title): void
             <a class="nav-link" href="<?= e(app_url('index.php')) ?>">Home</a>
             <?php if ($user): ?>
               <a class="nav-link" href="<?= e(app_url(dashboard_path($user['role']))) ?>">Dashboard</a>
+              <a class="nav-link" href="<?= e(app_url('notifications.php')) ?>">Notifications <?php if ($unreadNotifications > 0): ?><span class="badge text-bg-danger"><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span><?php endif; ?></a>
               <span class="navbar-text small text-secondary"><?= e($user['full_name']) ?> · <?= e(ucfirst($user['role'])) ?></span>
               <form method="post" action="<?= e(app_url('logout.php')) ?>" class="d-inline">
                 <?= csrf_field() ?>
