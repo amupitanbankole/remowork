@@ -3,12 +3,12 @@
 A Nigeria-focused remote jobs platform built with PHP 8.4, MySQL 8 and Bootstrap 5.
 
 ## Account roles
-- Employee: job seeker who will browse jobs, save vacancies and track applications.
+- Employee: job seeker who browses vacancies, maintains a professional profile/CV, applies and tracks recruitment progress.
 - Employer: company/recruiter account. New employer accounts are pending administrator review.
 - Admin: platform administrator created only through the command-line setup script. Admin registration is not public.
 
 ## Requirements
-- PHP 8.4+ with PDO MySQL and mbstring extensions
+- PHP 8.4+ with PDO MySQL, mbstring and fileinfo extensions
 - MySQL 8+
 - Apache (XAMPP is suitable for local development)
 - Git
@@ -47,32 +47,39 @@ The script is CLI-only and does not expose admin creation through the website. E
 - Run database/phase2_admin_approval.sql against an existing database before using the review queue. It creates the audit table if it does not already exist. Fresh databases created from database/schema.sql already contain this table.
 
 ## Phase 2: employer job posting
-- Approved and active employers can open `/public/employer/job-create.php` to submit a vacancy.
-- Employers can review their own submissions at `/public/employer/jobs.php`.
-- New employer-submitted jobs are saved with `pending` status; they are not public until an administrator reviews and publishes them.
-- The job form captures title, category, employment type, experience, remote scope, optional salary and the official application URL.
-- For an existing database, run `database/phase2_job_posting.sql` once to add the employer-to-user ownership link. Fresh databases created from the updated `database/schema.sql` already include this field.
+- Approved and active employers can open /public/employer/job-create.php to submit a vacancy.
+- Employers can review their own submissions at /public/employer/jobs.php.
+- New employer-submitted jobs are saved with pending status; they are not public until an administrator reviews and publishes them.
+- The job form captures title, category, employment type, experience, remote scope and optional salary.
+- For an existing database, run database/phase2_job_posting.sql once to add the employer-to-user ownership link. Fresh databases created from the updated database/schema.sql already include this field.
 
 ## Phase 2: administrator job moderation
-- Admin job review queue: `/public/admin/jobs.php`.
+- Admin job review queue: /public/admin/jobs.php.
 - Admins can filter pending, published, rejected and all vacancies, open a full job preview, and inspect moderation history.
 - Admins can publish eligible pending/rejected/draft vacancies or reject pending/published/draft vacancies. A rejection reason is required and recorded.
 - Publishing is blocked unless the linked employer user account is active, the employer profile is verified and the platform employer record is verified.
-- Every status change is saved in `job_status_history` and `admin_activity_logs`. The existing Phase 2 schema already contains both tables; no additional migration is required for this moderation module.
-- The admin dashboard shows the pending job review count and links to the moderation queue.
+- Every status change is saved in job_status_history and admin_activity_logs.
 
-## Phase 2: employee job discovery and applications
-- Public job directory: `/public/jobs.php`; supports keyword, category, employment type, experience and eligibility filters.
-- Job detail page: `/public/job.php?slug=...`.
-- Employees can bookmark vacancies at `/public/employee/saved-jobs.php` and track application handoffs at `/public/employee/applications.php`.
-- The employee dashboard now displays saved-job and application totals plus recent applications.
-- Continuing to an employer's application URL creates an application record and redirects the employee to the external application page. RemoWork does not claim that an external application form was completed.
-- Nigeria eligibility is conservative: worldwide jobs and jobs explicitly marked eligible for Nigeria appear in the default Nigeria filter and can use the tracked apply action. Other listings can be viewed with the broader “All published jobs” filter but are labelled unconfirmed and cannot be applied to through the tracked action.
-- Employer job submission now includes an explicit Nigeria eligibility confirmation, stored in `job_countries`. Do not tick it unless applicants physically based in Nigeria are genuinely accepted.
+## Phase 2: employee job discovery
+- Public job directory: /public/jobs.php; supports keyword, category, employment type, experience and eligibility filters.
+- Job detail page: /public/job.php?slug=...
+- Employees can bookmark vacancies at /public/employee/saved-jobs.php.
+- Nigeria eligibility is conservative: worldwide jobs and jobs explicitly marked eligible for Nigeria appear in the default Nigeria filter and can be applied to. Other listings can be viewed with the broader “All published jobs” filter but applications are disabled until eligibility is confirmed.
+
+## Phase 2 Module 5: internal applications and recruitment
+- Apply directly on RemoWork at /public/apply.php?job_id=...; the platform no longer sends new applications to an external application URL.
+- Employees maintain their professional profile and upload a CV at /public/employee/profile.php. PDF, DOC and DOCX files up to 5 MB are accepted.
+- CV files are stored under storage/resumes, outside the public web directory. Do not move this folder into public/ or commit uploaded CVs.
+- Employers open /public/employer/applications.php to review applicants for their own vacancies, download submitted CVs, read cover letters, shortlist/reject candidates, update recruitment status, schedule interviews and send candidate-facing updates.
+- Employers can only access applications attached to vacancies owned by their employer account. Employer-only notes are not shown to employees.
+- Employees track application status and interview details at /public/employee/applications.php.
+- New application statuses: applied, reviewing, shortlisted, interview, offered, hired, rejected and withdrawn.
+- Run database/phase2_internal_applications.sql ONCE against an existing Phase 2 database before using Module 5. It converts legacy external-handoff statuses and makes jobs.application_url nullable. Do not rerun it.
+- Fresh database installations should use the current database/schema.sql and do not need the incremental migration scripts.
 
 ## Security notes
-Never commit .env, database passwords, API keys, private CV files or other secrets. Configure the web server document root to public/ for production. The application uses prepared statements, password hashing, CSRF-protected forms, session ID regeneration and role checks. Email verification, password reset delivery and login rate limiting remain follow-up work.
+Never commit .env, database passwords, API keys, private CV files or other secrets. Configure the web server document root to public/ for production. The application uses prepared statements, password hashing, CSRF-protected forms, session ID regeneration and role checks. Private CV downloads are served through an authenticated access-controlled route. Email verification, password reset delivery and login rate limiting remain follow-up work.
 
 ## Project status
 Phase 1 foundation: public employee/employer registration, login/logout, role-specific dashboards and CLI-only admin creation.
-Phase 2 in progress: employer approval, employer vacancy submission, admin moderation/publishing, employee job search, saved jobs and external application tracking.
+Phase 2: employer approval, employer vacancy submission, admin moderation/publishing, employee job search, saved jobs, internal employee applications, CV upload, employer candidate management and employee recruitment tracking.
