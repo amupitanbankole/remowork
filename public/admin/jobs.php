@@ -35,12 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
             $jobStmt = $pdo->prepare(
                 "SELECT j.id, j.title, j.status, j.employer_id, e.name AS company_name,
-                        e.owner_user_id, e.verification_status AS employer_record_status,
-                        u.status AS user_status, ep.verification_status AS profile_status
+                        e.owner_user_id, e.verification_status AS employer_record_status
                  FROM jobs j
                  INNER JOIN employers e ON e.id = j.employer_id
-                 LEFT JOIN users u ON u.id = e.owner_user_id
-                 LEFT JOIN employer_profiles ep ON ep.user_id = e.owner_user_id
                  WHERE j.id = ?
                  FOR UPDATE"
             );
@@ -56,10 +53,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!in_array($oldStatus, ['pending', 'rejected', 'draft'], true)) {
                     throw new RuntimeException('Only pending, rejected or draft vacancies can be published.');
                 }
+                $accountStmt = $pdo->prepare(
+                    "SELECT u.status AS user_status, ep.verification_status AS profile_status
+                     FROM users u
+                     INNER JOIN employer_profiles ep ON ep.user_id = u.id
+                     WHERE u.id = ? AND u.role = 'employer'
+                     FOR UPDATE"
+                );
+                $accountStmt->execute([$job['owner_user_id']]);
+                $account = $accountStmt->fetch();
                 if (
                     !$job['owner_user_id'] ||
-                    $job['user_status'] !== 'active' ||
-                    $job['profile_status'] !== 'verified' ||
+                    !$account ||
+                    $account['user_status'] !== 'active' ||
+                    $account['profile_status'] !== 'verified' ||
                     $job['employer_record_status'] !== 'verified'
                 ) {
                     throw new RuntimeException('This employer is not currently approved and active. Approve the employer account before publishing its vacancy.');
