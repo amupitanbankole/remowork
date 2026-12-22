@@ -2,6 +2,7 @@
 /vendor/
 /storage/logs/*
 /storage/resumes/*
+!/storage/resumes/.htaccess
 /public/uploads/*
 !.gitkeep
 .DS_Store
