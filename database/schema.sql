@@ -51,6 +51,7 @@ CREATE TABLE categories (
 
 CREATE TABLE employers (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  owner_user_id BIGINT UNSIGNED NULL UNIQUE,
   name VARCHAR(190) NOT NULL,
   slug VARCHAR(200) NOT NULL UNIQUE,
   website VARCHAR(500) NULL,
@@ -59,7 +60,8 @@ CREATE TABLE employers (
   headquarters_country CHAR(2) NULL,
   verification_status ENUM('unverified','pending','verified','rejected') NOT NULL DEFAULT 'unverified',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_employers_owner_user FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE job_sources (
