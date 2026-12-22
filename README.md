@@ -46,9 +46,16 @@ The script is CLI-only and does not expose admin creation through the website. E
 - Each approval/rejection is recorded in admin_activity_logs.
 - Run database/phase2_admin_approval.sql against an existing database before using the review queue. It creates the audit table if it does not already exist. Fresh databases created from database/schema.sql already contain this table.
 
+## Phase 2: employer job posting
+- Approved and active employers can open `/public/employer/job-create.php` to submit a vacancy.
+- Employers can review their own submissions at `/public/employer/jobs.php`.
+- New employer-submitted jobs are saved with `pending` status; they are not public until an administrator reviews and publishes them.
+- The job form captures title, category, employment type, experience, remote scope, optional salary and the official application URL.
+- For an existing database, run `database/phase2_job_posting.sql` once to add the employer-to-user ownership link. Fresh databases created from the updated `database/schema.sql` already include this field.
+
 ## Security notes
 Never commit .env, database passwords, API keys, private CV files or other secrets. Configure the web server document root to public/ for production. The application uses prepared statements, password hashing, CSRF-protected forms, session ID regeneration and role checks. Email verification, password reset delivery and login rate limiting remain follow-up work.
 
 ## Project status
 Phase 1 foundation: public employee/employer registration, login/logout, role-specific dashboards and CLI-only admin creation.
-Phase 2 in progress: administrator employer approval and rejection workflow.
+Phase 2 in progress: administrator employer approval/rejection and employer job submission workflow.
