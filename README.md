@@ -67,10 +67,11 @@ The script is CLI-only and does not expose admin creation through the website. E
 - Nigeria eligibility is conservative: worldwide jobs and jobs explicitly marked eligible for Nigeria appear in the default Nigeria filter and can be applied to. Other listings can be viewed with the broader “All published jobs” filter but applications are disabled until eligibility is confirmed.
 
 ## Phase 2 Module 5: internal applications and recruitment
-- Apply directly on RemoWork at /public/apply.php?job_id=...; the platform no longer sends new applications to an external application URL.
+- Employees apply directly on RemoWork at /public/apply.php?job_id=... for vacancies posted by a registered RemoWork employer. Third-party/imported listings that are not owned by a RemoWork employer retain their original external application link; RemoWork does not pretend to receive those applications.
 - Employees maintain their professional profile and upload a CV at /public/employee/profile.php. PDF, DOC and DOCX files up to 5 MB are accepted.
 - CV files are stored under storage/resumes, outside the public web directory. Do not move this folder into public/ or commit uploaded CVs.
 - Employers open /public/employer/applications.php to review applicants for their own vacancies, download submitted CVs, read cover letters, shortlist/reject candidates, update recruitment status, schedule interviews and send candidate-facing updates.
+- Administrators can view aggregate and recent application activity at /public/admin/applications.php; this is read-only oversight.
 - Employers can only access applications attached to vacancies owned by their employer account. Employer-only notes are not shown to employees.
 - Employees track application status and interview details at /public/employee/applications.php.
 - New application statuses: applied, reviewing, shortlisted, interview, offered, hired, rejected and withdrawn.
