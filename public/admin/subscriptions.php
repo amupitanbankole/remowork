@@ -1,0 +1,51 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../../config/bootstrap.php';
+$admin=require_role('admin'); $pdo=db(); $error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+    verify_csrf();
+    $subscriptionId=filter_input(INPUT_POST,'subscription_id',FILTER_VALIDATE_INT);
+    $action=(string)($_POST['action']??'');
+    if(!$subscriptionId || !in_array($action,['activate','cancel'],true)){$error='The requested subscription action is invalid.';}
+    else{
+        try{
+            $pdo->beginTransaction();
+            $stmt=$pdo->prepare("SELECT es.*,sp.name AS plan_name,sp.interval_months,sp.price_ngn,e.name AS company_name FROM employer_subscriptions es INNER JOIN subscription_plans sp ON sp.id=es.plan_id INNER JOIN employers e ON e.id=es.employer_id WHERE es.id=? FOR UPDATE");
+            $stmt->execute([$subscriptionId]); $sub=$stmt->fetch();
+            if(!$sub) throw new RuntimeException('Subscription request not found.');
+            if($action==='activate'){
+                if($sub['status']!=='pending' || (int)$sub['interval_months']<1) throw new RuntimeException('Only pending paid plan requests can be activated.');
+                $pdo->prepare("UPDATE employer_subscriptions SET status='cancelled',ends_at=NOW() WHERE employer_id=? AND status='active'")->execute([$sub['employer_id']]);
+                $months=max(1,(int)$sub['interval_months']);
+                $activate=$pdo->prepare("UPDATE employer_subscriptions SET status='active',starts_at=NOW(),ends_at=DATE_ADD(NOW(), INTERVAL {$months} MONTH),activated_by=? WHERE id=?");
+                $activate->execute([$admin['id'],$subscriptionId]);
+            }else{
+                if(!in_array($sub['status'],['pending','active'],true)) throw new RuntimeException('This subscription is already closed.');
+                $pdo->prepare("UPDATE employer_subscriptions SET status='cancelled',ends_at=CASE WHEN status='active' THEN NOW() ELSE ends_at END WHERE id=?")->execute([$subscriptionId]);
+            }
+            $log=$pdo->prepare('INSERT INTO admin_activity_logs (admin_user_id,action,entity_type,entity_id,details,ip_address) VALUES (?,?,?,?,?,?)');
+            $log->execute([$admin['id'],$action==='activate'?'subscription_activated':'subscription_cancelled','employer_subscription',$subscriptionId,json_encode(['company'=>$sub['company_name'],'plan'=>$sub['plan_name']],JSON_UNESCAPED_SLASHES),$_SERVER['REMOTE_ADDR']??null]);
+            $pdo->commit();
+            set_flash('success',$action==='activate'?$sub['plan_name'].' plan activated for '.$sub['company_name'].'.':'Subscription request cancelled.');
+            redirect('admin/subscriptions.php');
+        }catch(Throwable $ex){
+            if($pdo->inTransaction())$pdo->rollBack();
+            $error=$ex instanceof RuntimeException?$ex->getMessage():'The subscription update could not be saved.';
+            if(!$ex instanceof RuntimeException)error_log($ex->getMessage());
+        }
+    }
+}
+$rows=$pdo->query("SELECT es.id,es.status,es.created_at,es.starts_at,es.ends_at,sp.name AS plan_name,sp.price_ngn,e.name AS company_name,u.full_name,u.email
+ FROM employer_subscriptions es INNER JOIN subscription_plans sp ON sp.id=es.plan_id INNER JOIN employers e ON e.id=es.employer_id LEFT JOIN users u ON u.id=e.owner_user_id
+ ORDER BY CASE es.status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END,es.created_at DESC LIMIT 300")->fetchAll();
+$pendingCount=(int)$pdo->query("SELECT COUNT(*) FROM employer_subscriptions WHERE status='pending'")->fetchColumn();
+$activeCount=(int)$pdo->query("SELECT COUNT(*) FROM employer_subscriptions WHERE status='active'")->fetchColumn();
+page_header('Subscription management');
+?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"><div><span class="badge text-bg-dark mb-2">Administrator</span><h1 class="h2 fw-bold mb-1">Subscription management</h1><p class="text-secondary mb-0">Review employer plan requests and activate subscriptions after confirming payment.</p></div><a class="btn btn-outline-secondary" href="<?= e(app_url('admin/index.php')) ?>">Back to dashboard</a></div>
+<?php if($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+<div class="row g-3 mb-4"><div class="col-md-6"><div class="page-card p-3"><div class="small text-secondary">Pending requests</div><div class="display-6 fw-bold"><?= number_format($pendingCount) ?></div></div></div><div class="col-md-6"><div class="page-card p-3"><div class="small text-secondary">Active subscriptions</div><div class="display-6 fw-bold"><?= number_format($activeCount) ?></div></div></div></div>
+<div class="page-card p-3 p-lg-4"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Employer</th><th>Plan</th><th>Price</th><th>Status</th><th>Dates</th><th class="text-end">Action</th></tr></thead><tbody>
+<?php foreach($rows as $row): ?><tr><td><strong><?= e($row['company_name']) ?></strong><div class="small text-secondary"><?= e($row['full_name']??'') ?> · <?= e($row['email']??'') ?></div></td><td><?= e($row['plan_name']) ?></td><td>₦<?= number_format((float)$row['price_ngn']) ?></td><td><span class="badge text-bg-<?= $row['status']==='active'?'success':($row['status']==='pending'?'warning':'secondary') ?>"><?= e(ucfirst($row['status'])) ?></span></td><td class="small text-secondary">Requested: <?= e($row['created_at']) ?><br><?= $row['starts_at']?'From: '.e($row['starts_at']):'' ?><?= $row['ends_at']?'<br>Until: '.e($row['ends_at']):'' ?></td><td class="text-end"><div class="d-inline-flex gap-2"><?php if($row['status']==='pending'): ?><form method="post" onsubmit="return confirm('Confirm payment and activate this plan?')"><?= csrf_field() ?><input type="hidden" name="subscription_id" value="<?= (int)$row['id'] ?>"><button class="btn btn-success btn-sm" name="action" value="activate" type="submit">Activate</button></form><?php endif; ?><?php if(in_array($row['status'],['pending','active'],true)): ?><form method="post" onsubmit="return confirm('Cancel this subscription?')"><?= csrf_field() ?><input type="hidden" name="subscription_id" value="<?= (int)$row['id'] ?>"><button class="btn btn-outline-danger btn-sm" name="action" value="cancel" type="submit">Cancel</button></form><?php endif; ?></div></td></tr><?php endforeach; ?>
+<?php if(!$rows): ?><tr><td colspan="6" class="text-center text-secondary py-4">No subscription records yet.</td></tr><?php endif; ?></tbody></table></div></div>
+<?php page_footer(); ?>
