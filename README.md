@@ -38,8 +38,17 @@ The script is CLI-only and does not expose admin creation through the website. E
 - Employer dashboard: /public/employer/dashboard.php
 - Admin dashboard: /public/admin/index.php
 
+## Phase 2: employer approvals
+- Admin review queue: /public/admin/employers.php
+- Admins can filter pending, approved, rejected and all employer profiles.
+- Approving an employer sets employer_profiles.verification_status to verified and users.status to active.
+- Rejecting an employer sets employer_profiles.verification_status to rejected and keeps users.status pending, allowing the account holder to log in and see the rejection notice.
+- Each approval/rejection is recorded in admin_activity_logs.
+- Run database/phase2_admin_approval.sql against an existing database before using the review queue. It creates the audit table if it does not already exist. Fresh databases created from database/schema.sql already contain this table.
+
 ## Security notes
-Never commit .env, database passwords, API keys, private CV files or other secrets. Configure the web server document root to public/ for production. Phase 1 includes prepared statements, password hashing, CSRF-protected forms, session ID regeneration and role checks. Email verification, password reset delivery, rate limiting and full employer verification workflow remain follow-up work.
+Never commit .env, database passwords, API keys, private CV files or other secrets. Configure the web server document root to public/ for production. The application uses prepared statements, password hashing, CSRF-protected forms, session ID regeneration and role checks. Email verification, password reset delivery and login rate limiting remain follow-up work.
 
 ## Project status
 Phase 1 foundation: public employee/employer registration, login/logout, role-specific dashboards and CLI-only admin creation.
+Phase 2 in progress: administrator employer approval and rejection workflow.
