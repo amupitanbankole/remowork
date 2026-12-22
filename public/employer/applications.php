@@ -33,6 +33,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     }
     if ($status==='interview' && !$interviewAt) $errors[]='Set the interview date and time when selecting Interview.';
     if (!$errors) {
+        $targetStmt = $pdo->prepare("SELECT a.user_id, a.application_status FROM applications a INNER JOIN jobs j ON j.id=a.job_id INNER JOIN employers e ON e.id=j.employer_id WHERE a.id=? AND j.id=? AND e.owner_user_id=? LIMIT 1");
+        $targetStmt->execute([$applicationId, $jobId, $user['id']]);
+        $target = $targetStmt->fetch();
+        if (!$target) $errors[] = 'Application not found for this vacancy.';
+    }
+    if (!$errors) {
         $update=$pdo->prepare("UPDATE applications a INNER JOIN jobs j ON j.id=a.job_id INNER JOIN employers e ON e.id=j.employer_id
           SET a.application_status=?,a.employer_notes=?,a.interview_at=?,a.interview_location=?,a.interview_message=?,a.reviewed_at=NOW()
           WHERE a.id=? AND j.id=? AND e.owner_user_id=?");
@@ -42,7 +48,17 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $verify->execute([$applicationId,$jobId,$user['id']]);
             if ((int)$verify->fetchColumn()===0) $errors[]='Application not found for this vacancy.';
         }
-        if (!$errors) { set_flash('success','Candidate application updated.'); redirect('employer/applications.php?job_id='.$jobId); }
+        if (!$errors) {
+            if ($target['application_status'] !== $status || $status === 'interview' || $message !== '') {
+                $noticeTitle = $status === 'interview' ? 'Interview scheduled / updated' : 'Application status updated';
+                $noticeMessage = 'Your application for '.$selectedJob['title'].' is now '.$statuses[$status].'.';
+                if ($status === 'interview' && $interviewAt) $noticeMessage .= ' Interview: '.date('M j, Y g:i a', strtotime($interviewAt)).'.';
+                if ($message !== '') $noticeMessage .= ' '.$message;
+                create_notification($pdo, (int) $target['user_id'], 'application_update', $noticeTitle, $noticeMessage, 'employee/applications.php');
+            }
+            set_flash('success','Candidate application updated.');
+            redirect('employer/applications.php?job_id='.$jobId);
+        }
     }
 }
 $filter=(string)($_GET['status']??'');
