@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/notifications.php';
+require_once __DIR__ . '/subscriptions.php';
 
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'Africa/Lagos');
 
@@ -143,6 +144,7 @@ function page_header(string $title): void
             <a class="nav-link" href="<?= e(app_url('index.php')) ?>">Home</a>
             <?php if ($user): ?>
               <a class="nav-link" href="<?= e(app_url(dashboard_path($user['role']))) ?>">Dashboard</a>
+              <?php if (($user['role'] ?? '') === 'employer'): ?><a class="nav-link" href="<?= e(app_url('employer/subscriptions.php')) ?>">Plans</a><?php endif; ?>
               <a class="nav-link" href="<?= e(app_url('notifications.php')) ?>">Notifications <?php if ($unreadNotifications > 0): ?><span class="badge text-bg-danger"><?= $unreadNotifications > 99 ? '99+' : $unreadNotifications ?></span><?php endif; ?></a>
               <span class="navbar-text small text-secondary"><?= e($user['full_name']) ?> · <?= e(ucfirst($user['role'])) ?></span>
               <form method="post" action="<?= e(app_url('logout.php')) ?>" class="d-inline">
