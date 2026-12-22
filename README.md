@@ -61,9 +61,18 @@ The script is CLI-only and does not expose admin creation through the website. E
 - Every status change is saved in `job_status_history` and `admin_activity_logs`. The existing Phase 2 schema already contains both tables; no additional migration is required for this moderation module.
 - The admin dashboard shows the pending job review count and links to the moderation queue.
 
+## Phase 2: employee job discovery and applications
+- Public job directory: `/public/jobs.php`; supports keyword, category, employment type, experience and eligibility filters.
+- Job detail page: `/public/job.php?slug=...`.
+- Employees can bookmark vacancies at `/public/employee/saved-jobs.php` and track application handoffs at `/public/employee/applications.php`.
+- The employee dashboard now displays saved-job and application totals plus recent applications.
+- Continuing to an employer's application URL creates an application record and redirects the employee to the external application page. RemoWork does not claim that an external application form was completed.
+- Nigeria eligibility is conservative: worldwide jobs and jobs explicitly marked eligible for Nigeria appear in the default Nigeria filter and can use the tracked apply action. Other listings can be viewed with the broader “All published jobs” filter but are labelled unconfirmed and cannot be applied to through the tracked action.
+- Employer job submission now includes an explicit Nigeria eligibility confirmation, stored in `job_countries`. Do not tick it unless applicants physically based in Nigeria are genuinely accepted.
+
 ## Security notes
 Never commit .env, database passwords, API keys, private CV files or other secrets. Configure the web server document root to public/ for production. The application uses prepared statements, password hashing, CSRF-protected forms, session ID regeneration and role checks. Email verification, password reset delivery and login rate limiting remain follow-up work.
 
 ## Project status
 Phase 1 foundation: public employee/employer registration, login/logout, role-specific dashboards and CLI-only admin creation.
-Phase 2 in progress: administrator employer approval/rejection, employer job submission and administrator job moderation/publishing workflow.
+Phase 2 in progress: employer approval, employer vacancy submission, admin moderation/publishing, employee job search, saved jobs and external application tracking.
