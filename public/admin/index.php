@@ -17,7 +17,7 @@ page_header('Admin dashboard');
 ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
  <div><span class="badge text-bg-dark mb-2">Administrator</span><h1 class="h2 fw-bold mb-1">Platform overview</h1><p class="text-secondary mb-0">Manage RemoWork accounts and monitor platform activity.</p></div>
- <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="<?= e(app_url('admin/employers.php')) ?>">Review employer applications</a><a class="btn btn-primary" href="<?= e(app_url('admin/jobs.php')) ?>">Moderate jobs (<?= number_format($stats['pending_jobs']) ?> pending)</a></div>
+ <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="<?= e(app_url('admin/employers.php')) ?>">Review employer applications</a><a class="btn btn-outline-primary" href="<?= e(app_url('admin/applications.php')) ?>">Application oversight</a><a class="btn btn-primary" href="<?= e(app_url('admin/jobs.php')) ?>">Moderate jobs (<?= number_format($stats['pending_jobs']) ?> pending)</a></div>
 </div>
 <div class="row g-3 mb-4">
 <?php foreach ([['Total users',$stats['users']],['Employees',$stats['employees']],['Employers',$stats['employers']],['Pending employer reviews',$stats['pending_employers']],['Jobs',$stats['jobs']],['Pending job reviews',$stats['pending_jobs']],['Categories',$stats['categories']]] as [$label,$value]): ?>
