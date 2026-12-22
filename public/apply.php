@@ -25,6 +25,13 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
           VALUES(?,?,'applied',NOW(),?,?)
           ON DUPLICATE KEY UPDATE application_status='applied',applied_at=NOW(),cover_letter=VALUES(cover_letter),cv_path=VALUES(cv_path),employer_notes=NULL,interview_at=NULL,interview_location=NULL,interview_message=NULL,reviewed_at=NULL");
         $insert->execute([$user['id'],$jobId,$coverLetter!==''?$coverLetter:null,$profile['cv_path']??null]);
+        create_notification($pdo, (int) $user['id'], 'application_submitted', 'Application submitted', 'Your application for '.$job['title'].' at '.$job['company_name'].' was submitted successfully.', 'employee/applications.php');
+        $employerOwner = $pdo->prepare('SELECT e.owner_user_id FROM jobs j INNER JOIN employers e ON e.id = j.employer_id WHERE j.id = ? LIMIT 1');
+        $employerOwner->execute([$jobId]);
+        $employerUserId = (int) $employerOwner->fetchColumn();
+        if ($employerUserId > 0) {
+            create_notification($pdo, $employerUserId, 'new_application', 'New job application', $user['full_name'].' applied for '.$job['title'].'.', 'employer/applications.php?job_id='.$jobId);
+        }
         set_flash('success','Your application has been submitted to '.$job['company_name'].'.');
         redirect('employee/applications.php');
     }
