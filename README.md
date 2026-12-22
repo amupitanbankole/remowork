@@ -53,9 +53,17 @@ The script is CLI-only and does not expose admin creation through the website. E
 - The job form captures title, category, employment type, experience, remote scope, optional salary and the official application URL.
 - For an existing database, run `database/phase2_job_posting.sql` once to add the employer-to-user ownership link. Fresh databases created from the updated `database/schema.sql` already include this field.
 
+## Phase 2: administrator job moderation
+- Admin job review queue: `/public/admin/jobs.php`.
+- Admins can filter pending, published, rejected and all vacancies, open a full job preview, and inspect moderation history.
+- Admins can publish eligible pending/rejected/draft vacancies or reject pending/published/draft vacancies. A rejection reason is required and recorded.
+- Publishing is blocked unless the linked employer user account is active, the employer profile is verified and the platform employer record is verified.
+- Every status change is saved in `job_status_history` and `admin_activity_logs`. The existing Phase 2 schema already contains both tables; no additional migration is required for this moderation module.
+- The admin dashboard shows the pending job review count and links to the moderation queue.
+
 ## Security notes
 Never commit .env, database passwords, API keys, private CV files or other secrets. Configure the web server document root to public/ for production. The application uses prepared statements, password hashing, CSRF-protected forms, session ID regeneration and role checks. Email verification, password reset delivery and login rate limiting remain follow-up work.
 
 ## Project status
 Phase 1 foundation: public employee/employer registration, login/logout, role-specific dashboards and CLI-only admin creation.
-Phase 2 in progress: administrator employer approval/rejection and employer job submission workflow.
+Phase 2 in progress: administrator employer approval/rejection, employer job submission and administrator job moderation/publishing workflow.
