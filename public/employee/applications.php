@@ -1,0 +1,10 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../../config/bootstrap.php';
+$user=require_role('employee');
+$s=db()->prepare("SELECT a.application_status,a.applied_at,a.updated_at,j.title,j.slug,e.name AS company_name FROM applications a INNER JOIN jobs j ON j.id=a.job_id INNER JOIN employers e ON e.id=j.employer_id WHERE a.user_id=? AND a.application_status<>'saved' ORDER BY COALESCE(a.applied_at,a.updated_at) DESC");
+$s->execute([$user['id']]);$items=$s->fetchAll();$styles=['applied'=>'primary','assessment'=>'info','interview'=>'warning','offer'=>'success','rejected'=>'danger','withdrawn'=>'secondary'];page_header('My applications');
+?>
+<div class="d-flex justify-content-between mb-4"><div><h1 class="h2 fw-bold">My applications</h1><p class="text-secondary">Track vacancies you have applied for.</p></div><a class="btn btn-outline-primary align-self-start" href="<?= e(app_url('jobs.php')) ?>">Browse jobs</a></div>
+<div class="page-card p-3 p-lg-4"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Position</th><th>Company</th><th>Status</th><th>Applied</th><th></th></tr></thead><tbody><?php foreach($items as $item): ?><tr><td class="fw-semibold"><?= e($item['title']) ?></td><td><?= e($item['company_name']) ?></td><td><span class="badge text-bg-<?= e($styles[$item['application_status']]??'secondary') ?>"><?= e(ucfirst($item['application_status'])) ?></span></td><td><?= e($item['applied_at']??$item['updated_at']) ?></td><td><a class="btn btn-sm btn-outline-primary" href="<?= e(app_url('job.php?slug='.urlencode($item['slug']))) ?>">View</a></td></tr><?php endforeach; ?><?php if(!$items): ?><tr><td colspan="5" class="text-center text-secondary py-4">No applications recorded yet.</td></tr><?php endif; ?></tbody></table></div><p class="small text-secondary mb-0">RemoWork records when you continue to the employer's application page. Application progress updates will be added in a later module.</p></div>
+<?php page_footer(); ?>
