@@ -16,12 +16,13 @@ if ($appEnv === 'production') {
 
 $categories = [
     'Software Development',
+    'Web Development',
     'Customer Support',
     'Virtual Assistant',
     'Digital Marketing',
     'Data Entry',
-    'Writing & Translation',
-    'Design',
+    'Content Writing',
+    'Graphic Design',
     'Data Analytics',
 ];
 
