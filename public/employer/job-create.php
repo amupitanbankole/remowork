@@ -43,14 +43,14 @@ $categories = $pdo->query('SELECT id, name FROM categories WHERE is_active = 1 O
 $errors = [];
 $values = [
     'title'=>'','category_id'=>'','employment_type'=>'full_time','experience_level'=>'entry',
-    'remote_scope'=>'unknown','salary_min'=>'','salary_max'=>'','salary_currency'=>'USD',
+    'remote_scope'=>'unknown','accepts_nigeria'=>'','salary_min'=>'','salary_max'=>'','salary_currency'=>'USD',
     'salary_period'=>'year','application_url'=>'','description'=>''
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     foreach ($values as $key => $default) {
-        $values[$key] = trim((string)($_POST[$key] ?? $default));
+        $values[$key] = $key === 'accepts_nigeria' ? (isset($_POST[$key]) ? '1' : '') : trim((string)($_POST[$key] ?? $default));
     }
 
     if (mb_strlen($values['title']) < 5 || mb_strlen($values['title']) > 220) $errors[] = 'Job title must be between 5 and 220 characters.';
@@ -95,6 +95,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ($values['salary_min'] !== '' || $values['salary_max'] !== '') ? $period : null,
             $values['application_url']
         ]);
+        $newJobId = (int)$pdo->lastInsertId();
+        if ($values['accepts_nigeria'] === '1') {
+            $countryInsert = $pdo->prepare("INSERT INTO job_countries (job_id, country_code, eligibility_type, checked_at) VALUES (?, 'NG', 'eligible', NOW())");
+            $countryInsert->execute([$newJobId]);
+        }
         set_flash('success', 'Your vacancy has been submitted and is awaiting administrator review.');
         redirect('employer/jobs.php');
     }
@@ -115,8 +120,9 @@ page_header('Post a job');
   <div class="col-md-6"><label class="form-label" for="category_id">Category</label><select class="form-select" id="category_id" name="category_id"><option value="">Select category</option><?php foreach ($categories as $category): ?><option value="<?= (int)$category['id'] ?>" <?= $values['category_id']===(string)$category['id']?'selected':'' ?>><?= e($category['name']) ?></option><?php endforeach; ?></select></div>
   <div class="col-md-6"><label class="form-label" for="employment_type">Employment type *</label><select class="form-select" id="employment_type" name="employment_type"><?php foreach (['full_time'=>'Full-time','part_time'=>'Part-time','contract'=>'Contract','temporary'=>'Temporary','internship'=>'Internship','freelance'=>'Freelance'] as $key=>$label): ?><option value="<?= e($key) ?>" <?= $values['employment_type']===$key?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
   <div class="col-md-6"><label class="form-label" for="experience_level">Experience level *</label><select class="form-select" id="experience_level" name="experience_level"><?php foreach (['entry'=>'Entry level','junior'=>'Junior','mid'=>'Mid-level','senior'=>'Senior','lead'=>'Lead','executive'=>'Executive'] as $key=>$label): ?><option value="<?= e($key) ?>" <?= $values['experience_level']===$key?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
-  <div class="col-md-6"><label class="form-label" for="remote_scope">Who can apply? *</label><select class="form-select" id="remote_scope" name="remote_scope"><?php foreach (['worldwide'=>'Worldwide','region_restricted'=>'Selected regions only','country_restricted'=>'Selected countries only','unknown'=>'Not yet confirmed'] as $key=>$label): ?><option value="<?= e($key) ?>" <?= $values['remote_scope']===$key?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select><div class="form-text">Choose accurately. Country-by-country eligibility details will be added in a later module.</div></div>
+  <div class="col-md-6"><label class="form-label" for="remote_scope">Who can apply? *</label><select class="form-select" id="remote_scope" name="remote_scope"><?php foreach (['worldwide'=>'Worldwide','region_restricted'=>'Selected regions only','country_restricted'=>'Selected countries only','unknown'=>'Not yet confirmed'] as $key=>$label): ?><option value="<?= e($key) ?>" <?= $values['remote_scope']===$key?'selected':'' ?>><?= e($label) ?></option><?php endforeach; ?></select><div class="form-text">Choose accurately. Worldwide listings automatically include Nigeria; otherwise confirm below if applicants based in Nigeria are eligible.</div></div>
  </div>
+ <div class="form-check mt-3"><input class="form-check-input" type="checkbox" id="accepts_nigeria" name="accepts_nigeria" value="1" <?= $values['accepts_nigeria']==='1'?'checked':'' ?>><label class="form-check-label" for="accepts_nigeria">Applicants based in Nigeria are eligible for this role</label><div class="form-text">Only tick this if your hiring policy and application process explicitly accept candidates located in Nigeria.</div></div>
  <hr class="my-4"><h2 class="h5 fw-bold">Salary (optional)</h2>
  <div class="row g-3 mb-4">
   <div class="col-md-3"><label class="form-label" for="salary_min">Minimum</label><input class="form-control" type="number" min="0" step="0.01" id="salary_min" name="salary_min" value="<?= e($values['salary_min']) ?>"></div>
