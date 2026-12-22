@@ -84,3 +84,17 @@ Never commit .env, database passwords, API keys, private CV files or other secre
 ## Project status
 Phase 1 foundation: public employee/employer registration, login/logout, role-specific dashboards and CLI-only admin creation.
 Phase 2: employer approval, employer vacancy submission, admin moderation/publishing, employee job search, saved jobs, internal employee applications, CV upload, employer candidate management and employee recruitment tracking.
+
+
+## Phase 2 – Notifications
+
+The notifications centre stores account-specific in-app alerts for:
+- Successful employee application submissions.
+- New applications received by the owning employer.
+- Employer recruitment-status changes and interview updates.
+
+After pulling the notifications branch, run `database/phase2_notifications.sql` once against the existing `remote_jobs_platform` database. Fresh installations receive the table from `database/schema.sql`.
+
+Open `/notifications.php` while signed in to view alerts, mark one alert as read, or mark all alerts as read. The navigation bar displays the unread count. Notifications are stored per user and are not visible to other accounts.
+
+Email delivery is not activated in this commit; configure and verify an SMTP provider before enabling email alerts. In-app notifications continue to work independently of email delivery.
