@@ -5,6 +5,7 @@ require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/subscriptions.php';
 require_once __DIR__ . '/paystack.php';
+require_once __DIR__ . '/payment-verification.php';
 
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'Africa/Lagos');
 
