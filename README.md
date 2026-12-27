@@ -105,8 +105,16 @@ Email delivery is not activated in this commit; configure and verify an SMTP pro
 - Approved employers can review their current plan and request a paid plan at `/public/employer/subscriptions.php`.
 - Active job slots count draft, pending-review and published employer vacancies. Rejected and expired jobs do not use a slot.
 - The server checks the subscription allowance before accepting a job submission; disabling the form in the browser is not the only enforcement.
-- Administrators manage requests at `/public/admin/subscriptions.php`. A paid plan becomes active only after an administrator confirms payment outside RemoWork.
+- Administrators monitor subscription and payment records at `/public/admin/subscriptions.php`. Paid plans are not manually activated; the application activates them only after successful server-side Paystack verification.
 - Paid subscriptions run for one month from activation. When a paid subscription expires or is cancelled, the employer receives the Free plan allowance automatically on the next subscription check.
-- Paystack checkout is being integrated in Module 8. Paid subscriptions must only be activated after server-side verification of the transaction reference, NGN amount and successful gateway status.
+## Phase 2 Module 8: Paystack payments
+
+- Employers start checkout from `/public/employer/subscriptions.php`. The server reads the plan price from the database, stores the amount in kobo and creates a unique payment reference before initializing Paystack.
+- The browser callback at `/public/employer/payment-callback.php` and webhook at `/public/webhooks/paystack.php` both use the shared server-side reconciliation service.
+- A paid plan is activated only when Paystack's verify API confirms the exact reference, successful transaction status, expected NGN amount and a valid transaction ID.
+- The webhook validates the `x-paystack-signature` HMAC-SHA512 header against the raw request body, stores event payloads, handles duplicate delivery and leaves transient failures retryable.
+- Failed/abandoned payments do not activate a plan. The admin subscription page is monitoring/cancellation only; it cannot manually activate paid subscriptions.
+- Configure the Paystack webhook URL as `https://YOUR_PUBLIC_HOST/webhooks/paystack.php`. A local `localhost` URL cannot receive server-to-server webhooks; use a trusted HTTPS tunnel for development testing or deploy to HTTPS.
+- Use Paystack test keys while developing. Never commit `.env`, publish the secret key or paste it into source control.
 - Configure `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` in the local `.env` file. Use test keys during development; never commit `.env` or paste secret keys into source control.
 - For an existing database, execute `database/phase2_employer_subscriptions.sql` once after the notifications migration. Fresh installations created from the current `database/schema.sql` already include the subscription tables and seeded plans.
