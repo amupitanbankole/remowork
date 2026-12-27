@@ -10,10 +10,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $rawBody = file_get_contents('php://input');
-$signature = (string) ($_SERVER['HTTP_X_PAYSTACK_SIGNATURE'] ?? '');
+$newSignature = (string) ($_SERVER['HTTP_PAYSTACK_SIGNATURE'] ?? '');
+$legacySignature = (string) ($_SERVER['HTTP_X_PAYSTACK_SIGNATURE'] ?? '');
 
 try {
-    if (!is_string($rawBody) || !paystack_webhook_signature_valid($rawBody, $signature)) {
+    if (!is_string($rawBody) || !paystack_webhook_signature_valid(
+        $rawBody,
+        $newSignature,
+        $legacySignature !== '' ? $legacySignature : null
+    )) {
         http_response_code(401);
         exit;
     }
