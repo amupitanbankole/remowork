@@ -82,6 +82,14 @@ function reconcile_paystack_payment(PDO $pdo, string $reference): array
                     'Paystack verification status: ' . substr($gatewayStatus, 0, 100),
                     (int) $payment['payment_id'],
                 ]);
+
+                if (in_array($gatewayStatus, ['abandoned', 'failed'], true)
+                    && $payment['subscription_status'] === 'pending') {
+                    $pdo->prepare(
+                        "UPDATE employer_subscriptions SET status = 'cancelled'
+                         WHERE id = ? AND status = 'pending'"
+                    )->execute([(int) $payment['subscription_id']]);
+                }
             } else {
                 $pdo->prepare(
                     "UPDATE payment_transactions
