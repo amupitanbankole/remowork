@@ -49,17 +49,31 @@ try {
         );
         $insert->execute([$eventKey, 'charge.success', $rawBody]);
     } catch (PDOException $exception) {
-        // A duplicate payload/event has already been accepted.
-        if (($exception->errorInfo[1] ?? null) === 1062) {
+        if (($exception->errorInfo[1] ?? null) !== 1062) {
+            throw $exception;
+        }
+
+        // A duplicate that was fully processed can be acknowledged immediately.
+        // An unprocessed event is retried because a previous verification may
+        // have failed transiently.
+        $existing = $pdo->prepare(
+            'SELECT processed_at FROM payment_webhook_events WHERE event_key = ? LIMIT 1'
+        );
+        $existing->execute([$eventKey]);
+        if ($existing->fetchColumn() !== null) {
             http_response_code(200);
-            echo 'Already received';
+            echo 'Already processed';
             exit;
         }
-        throw $exception;
     }
 
     // Always verify directly with Paystack before updating a subscription.
-    reconcile_paystack_payment($pdo, $reference);
+    $result = reconcile_paystack_payment($pdo, $reference);
+
+    if (!in_array($result['status'], ['success', 'verified_subscription_closed'], true)) {
+        // Keep the event unprocessed and request a retry from Paystack.
+        throw new RuntimeException('Paystack has not yet confirmed a successful payment.');
+    }
 
     $processed = $pdo->prepare(
         'UPDATE payment_webhook_events SET processed_at = NOW() WHERE event_key = ?'
