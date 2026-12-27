@@ -107,5 +107,6 @@ Email delivery is not activated in this commit; configure and verify an SMTP pro
 - The server checks the subscription allowance before accepting a job submission; disabling the form in the browser is not the only enforcement.
 - Administrators manage requests at `/public/admin/subscriptions.php`. A paid plan becomes active only after an administrator confirms payment outside RemoWork.
 - Paid subscriptions run for one month from activation. When a paid subscription expires or is cancelled, the employer receives the Free plan allowance automatically on the next subscription check.
-- Online payment collection and Paystack verification are not included yet. Do not treat a submitted plan request as a completed payment.
+- Paystack checkout is being integrated in Module 8. Paid subscriptions must only be activated after server-side verification of the transaction reference, NGN amount and successful gateway status.
+- Configure `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` in the local `.env` file. Use test keys during development; never commit `.env` or paste secret keys into source control.
 - For an existing database, execute `database/phase2_employer_subscriptions.sql` once after the notifications migration. Fresh installations created from the current `database/schema.sql` already include the subscription tables and seeded plans.
