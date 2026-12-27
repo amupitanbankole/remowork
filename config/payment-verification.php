@@ -163,15 +163,65 @@ function reconcile_paystack_payment(PDO $pdo, string $reference): array
 }
 
 /**
- * Verify Paystack's legacy x-paystack-signature HMAC-SHA512 header
- * against the exact raw request body.
+ * Verify Paystack's current Paystack-Signature header.
+ *
+ * Format: t=<unix timestamp>,v1=<key id>:<hex HMAC-SHA512>
+ * The signed message is: timestamp + "." + exact raw request body.
+ * During secret rotation Paystack may send multiple v1 signatures; any
+ * matching signature is accepted. The legacy header remains supported
+ * temporarily while the standard secret key is still configured.
  */
-function paystack_webhook_signature_valid(string $rawBody, string $signature): bool
+function paystack_webhook_signature_valid(string $rawBody, string $signature, ?string $legacySignature = null): bool
 {
-    if ($rawBody === '' || $signature === '') {
+    if ($rawBody === '') {
         return false;
     }
 
-    $expected = hash_hmac('sha512', $rawBody, paystack_secret_key());
-    return hash_equals($expected, $signature);
+    $signingSecret = getenv('PAYSTACK_WEBHOOK_SECRET') ?: '';
+    if ($signature !== '' && $signingSecret !== '') {
+        $timestamp = null;
+        $signatures = [];
+
+        foreach (explode(',', $signature) as $part) {
+            $part = trim($part);
+            if (str_starts_with($part, 't=')) {
+                $timestamp = substr($part, 2);
+                continue;
+            }
+            if (str_starts_with($part, 'v1=')) {
+                $value = substr($part, 3);
+                $separator = strpos($value, ':');
+                if ($separator === false) {
+                    continue;
+                }
+                $keyId = substr($value, 0, $separator);
+                $hex = substr($value, $separator + 1);
+                if (preg_match('/^whk_[A-Za-z0-9_-]+$/', $keyId)
+                    && preg_match('/^[a-f0-9]{128}$/i', $hex)) {
+                    $signatures[] = strtolower($hex);
+                }
+            }
+        }
+
+        if ($timestamp !== null
+            && ctype_digit($timestamp)
+            && abs(time() - (int) $timestamp) <= 300
+            && $signatures !== []) {
+            $message = $timestamp . '.' . $rawBody;
+            $expected = hash_hmac('sha512', $message, $signingSecret);
+            foreach ($signatures as $candidate) {
+                if (hash_equals($expected, $candidate)) {
+                    return true;
+                }
+            }
+        }
+    }
+
+    // Backward compatibility: use the old header only when supplied.
+    if ($legacySignature !== null && $legacySignature !== '') {
+        $expectedLegacy = hash_hmac('sha512', $rawBody, paystack_secret_key());
+        return hash_equals($expectedLegacy, $legacySignature);
+    }
+
+    return false;
 }
