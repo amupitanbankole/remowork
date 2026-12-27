@@ -122,7 +122,7 @@ try {
         'amount' => $amountKobo,
         'currency' => 'NGN',
         'reference' => $reference,
-        'callback_url' => app_url('employer/payment-callback.php'),
+        'callback_url' => rtrim((string) (getenv('APP_URL') ?: ''), '/') . '/employer/payment-callback.php',
         'metadata' => [
             'employer_id' => $employerId,
             'subscription_id' => $subscriptionId,
