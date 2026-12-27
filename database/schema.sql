@@ -261,3 +261,35 @@ INSERT INTO subscription_plans (code,name,description,price_ngn,interval_months,
 ('starter','Starter','For small teams hiring occasionally.',5000,1,5,1),
 ('business','Business','For growing teams with regular hiring needs.',15000,1,20,1),
 ('enterprise','Enterprise','For organisations hiring at scale.',35000,1,NULL,1);
+
+-- Paystack transactions and webhook delivery tracking.
+CREATE TABLE payment_transactions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  employer_id BIGINT UNSIGNED NOT NULL,
+  subscription_id BIGINT UNSIGNED NOT NULL,
+  plan_id BIGINT UNSIGNED NOT NULL,
+  reference VARCHAR(100) NOT NULL UNIQUE,
+  paystack_transaction_id BIGINT UNSIGNED NULL UNIQUE,
+  amount_kobo BIGINT UNSIGNED NOT NULL,
+  currency CHAR(3) NOT NULL DEFAULT 'NGN',
+  status ENUM('initiated','pending','success','failed','abandoned','refunded') NOT NULL DEFAULT 'initiated',
+  authorization_url TEXT NULL,
+  gateway_response TEXT NULL,
+  verified_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_payment_employer FOREIGN KEY (employer_id) REFERENCES employers(id) ON DELETE CASCADE,
+  CONSTRAINT fk_payment_subscription FOREIGN KEY (subscription_id) REFERENCES employer_subscriptions(id) ON DELETE CASCADE,
+  CONSTRAINT fk_payment_plan FOREIGN KEY (plan_id) REFERENCES subscription_plans(id),
+  INDEX idx_payment_employer_status (employer_id,status),
+  INDEX idx_payment_subscription (subscription_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE payment_webhook_events (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  event_key VARCHAR(150) NOT NULL UNIQUE,
+  event_type VARCHAR(100) NOT NULL,
+  payload LONGTEXT NOT NULL,
+  processed_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
